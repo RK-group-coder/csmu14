@@ -1280,15 +1280,6 @@
       }
     }
 
-    if (!apiKey) {
-      outEl.textContent = "⚠️ 尚未載入本地分析引擎金鑰設定檔 (config.local.js)。";
-      if (statusTag) {
-        statusTag.textContent = "ENGINE: OFFLINE";
-        statusTag.style.color = "var(--led-warn)";
-      }
-      return;
-    }
-
     const rec = getActiveRecord();
     const theo = calcTheoretical(rec.group, rec.time_h, rec.flow_uL_min);
     const model = "gpt-4o-mini";
@@ -1344,12 +1335,15 @@
     }
 
     try {
-      const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+      const endpoint = apiKey ? "https://api.openai.com/v1/chat/completions" : "/api/analyze";
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) {
+        headers.Authorization = `Bearer ${apiKey}`;
+      }
+
+      const resp = await fetch(endpoint, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`
-        },
+        headers,
         body: JSON.stringify({
           model: model,
           temperature: 0.2,
@@ -1422,9 +1416,9 @@
       });
     }
 
-    if (statusTag && !window.OA_LOCAL_API_KEY) {
-      statusTag.textContent = "ENGINE: OFFLINE";
-      statusTag.style.color = "var(--led-warn)";
+    if (statusTag) {
+      statusTag.textContent = "ENGINE: READY";
+      statusTag.style.color = "var(--led-pass)";
     }
 
     if (btnRun) {
