@@ -1,0 +1,4 @@
+# Local secrets - NEVER commit to GitHub
+config.local.js
+.env
+

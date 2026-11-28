@@ -92,41 +92,25 @@
     }
   };
 
-  // Literature Vector DB corpus (matching team's uploaded PDFs)
-  const RAG_LITERATURE_CORPUS = [
-    {
-      doc_id: "Nature_Cell_Biology_12_1_2010",
-      title: "Ostrowski et al., Nature Cell Biology 12, 19–30 (2010)",
-      topic: "Rab27a and Rab27b control different steps of the exosome secretion pathway",
-      relevance_groups: ["OA_siRNA_Rab27a", "OA_GW4869", "OA_Model"],
-      snippet: "證實 Rab27a 調控多泡體 (MVB) 與細胞膜停靠融合；沉默 Rab27a 或以 GW4869 抑制神經鞘磷脂酶 (nSMase2) 可顯著降低上游外泌體 (EV) 釋放通量 55%~72%。",
-      const_extracted: "EV Secretion Inhibition Rate = 63.3% ± 6.5%; MVB Docking Constant k_dock = 0.042 min⁻¹"
-    },
-    {
-      doc_id: "JEV2-13-e12404 (2024)",
-      title: "Journal of Extracellular Vesicles (JEV) 13, e12404",
-      topic: "Synovial Fibroblast-Derived EVs Drive Macrophage M1 Polarization in OA Microenvironment",
-      relevance_groups: ["OA_Model", "OA_GW4869", "OA_siRNA_Rab27a"],
-      snippet: "IL-1β 刺激之滑膜成纖維細胞 (FLS) 分泌高濃度 EV (1.8~2.8×10⁹ particles/mL)，跨過多孔膜後誘導巨噬細胞 RAW264.7 極化為 M1 表型並大量分泌 IL-6 與 TNF-α。",
-      const_extracted: "PET Membrane EV Permeability P_ev = 2.8e-3 h⁻¹; Baseline EV_0 = 1.2×10⁹ particles/mL"
-    },
-    {
-      doc_id: "ADVS-11-2307338 (2024)",
-      title: "Advanced Science 11, 2307338",
-      topic: "Metabolic Reprogramming & Glycolysis/HIF-1α Axis in Osteoarthritis Cartilage Degradation",
-      relevance_groups: ["OA_2DG", "OA_PX478", "OA_Model"],
-      snippet: "下游介入 2-DG (糖解抑制劑) 與 PX-478 (HIF-1α 抑制劑) 可阻斷巨噬細胞與軟骨細胞之發炎代謝迴路，下調 MMP-13 與 ADAMTS-5 表達，但高劑量 2-DG 具輕微細胞存活率懲罰 (P_g ≈ 13)。",
-      const_extracted: "PX-478 IC50 = 12.5 μM; 2-DG Glycolytic Flux Reduction = 52.7%; Shear Threshold = 15% Strain"
-    },
-    {
-      doc_id: "OA_Chip_Multiphysics_Main (main.pdf)",
-      title: "Poroelastic Cartilage Mechanics & TRPV4/β1-Integrin Mechanotransduction Reference",
-      topic: "Biphasic 20% Solid Collagen + 80% Interstitial Fluid FEM & Darcy's Law Coupling",
-      relevance_groups: ["Control", "OA_Model", "OA_GW4869", "OA_siRNA_Rab27a", "OA_2DG", "OA_PX478"],
-      snippet: "1 Hz、10% 動態壓縮下，局部剪切應變 >15% 觸發 TRPV4 與 NF-κB/MAPK 路徑，使 ATDC5 由合成 COL2A1/GAG 轉為分泌 MMP-13，導致網格楊氏模量 E 折減與透水率 k 上升之滾雪球磨損效應。",
-      const_extracted: "Initial E_0 = 0.85 MPa; Hydraulic Permeability k_0 = 1.5e-15 m⁴/(N·s); Strain Gate = 15.0%"
-    }
-  ];
+  // Literature Vector DB corpus (35-Paper Structured RAG Corpus A~G)
+  const RAG_LITERATURE_CORPUS = window.OA_RAG_CORPUS || [];
+
+  function retrieveTopRagPapers(group, queryText, topK = 3) {
+    const qLower = (queryText || "").toLowerCase();
+    return RAG_LITERATURE_CORPUS.map((d) => {
+      let score = 0.72;
+      if (d.tags.includes(group)) score += 0.16;
+      d.tags.forEach((tag) => {
+        if (qLower.includes(tag.toLowerCase())) score += 0.06;
+      });
+      if (d.category.startsWith("F.") && (qLower.includes("軟骨") || qLower.includes("退化") || qLower.includes("應變"))) {
+        score += 0.08;
+      }
+      return { ...d, score: Math.min(0.98, score).toFixed(3) };
+    })
+      .sort((a, b) => parseFloat(b.score) - parseFloat(a.score))
+      .slice(0, topK);
+  }
 
   // Application State
   const state = {
@@ -827,25 +811,21 @@
 <span class="sql-kw">WHERE</span> group_id = '${rec.group}' <span class="sql-kw">AND</span> flow_uL_min = ${rec.flow_uL_min} <span class="sql-kw">AND</span> time_h = ${rec.time_h};
 <span style="color:var(--led-pass);">-- [SQL HIT] Returned Record #${rec.id} (${rec.chip_id}) | IC50 = ${theo.params.ic50_uM ? theo.params.ic50_uM + " μM" : "N/A (No Drug)"}</span>`;
 
-    // 2. Semantic Vector Top-K Literature Citations
+    // 2. Semantic Vector Top-K Literature Citations (from 35-paper A~G corpus)
     const vecEl = document.getElementById("ragVectorList");
-    const docs = RAG_LITERATURE_CORPUS.map((d) => {
-      const score = d.relevance_groups.includes(rec.group) ? (0.94 - Math.random() * 0.03).toFixed(3) : "0.782";
-      return { ...d, score };
-    }).sort((a, b) => parseFloat(b.score) - parseFloat(a.score));
+    const docs = retrieveTopRagPapers(rec.group, state.metric, 3);
 
     vecEl.innerHTML = docs
-      .slice(0, 3)
       .map(
         (d) => `
       <div class="rag-citation-box">
         <div class="cit-header">
-          <span>📄 ${d.doc_id}</span>
+          <span>📄 [${d.doc_id}] ${d.category}</span>
           <span>Re-rank Score: ${d.score}</span>
         </div>
         <div style="color:var(--text-primary);font-weight:600;margin-bottom:2px;">${d.title}</div>
-        <div style="color:var(--text-secondary);">${d.snippet}</div>
-        <div style="font-family:var(--font-mono);font-size:10px;color:var(--led-pass);margin-top:3px;">↳ 錨定參數: ${d.const_extracted}</div>
+        <div style="color:var(--text-secondary);">研究模型：${d.model}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--led-pass);margin-top:3px;">↳ 建議擷取數據: ${d.extract}</div>
       </div>`
       )
       .join("");
@@ -1272,10 +1252,210 @@
     return isBlocked;
   }
 
+  // ==================== LIVE OPENAI RAG ENGINE ====================
+  function validateAiQuestion(q) {
+    if (!q) return "請先輸入實驗相關問題，或點擊上方「▶ 生成跨模組深度報告」。";
+    const trimmed = q.trim();
+    const hasText = /[a-zA-Z\u4e00-\u9fff]/.test(trimmed);
+    if (trimmed.length < 4 || !hasText || /^(.)\1{2,}$/.test(trimmed)) {
+      return "⚠️ 輸入內容無效：請輸入具體的實驗分析問題，勿輸入純數字、符號或無意義字元。";
+    }
+    return null;
+  }
+
+  async function runOpenAiRagAnalysis(customQuestion) {
+    const outEl = document.getElementById("aiLiveOutput");
+    const statusTag = document.getElementById("aiApiStatusTag");
+    const apiKey = window.OA_LOCAL_API_KEY || "";
+
+    if (customQuestion !== null) {
+      const errMsg = validateAiQuestion(customQuestion);
+      if (errMsg) {
+        outEl.textContent = errMsg;
+        if (statusTag) {
+          statusTag.textContent = "INPUT: INVALID";
+          statusTag.style.color = "var(--led-warn)";
+        }
+        return;
+      }
+    }
+
+    if (!apiKey) {
+      outEl.textContent = "⚠️ 尚未載入本地分析引擎金鑰設定檔 (config.local.js)。";
+      if (statusTag) {
+        statusTag.textContent = "ENGINE: OFFLINE";
+        statusTag.style.color = "var(--led-warn)";
+      }
+      return;
+    }
+
+    const rec = getActiveRecord();
+    const theo = calcTheoretical(rec.group, rec.time_h, rec.flow_uL_min);
+    const model = "gpt-4o-mini";
+    const strainPct = (parseFloat(state.femStrain) * 100).toFixed(0);
+    const drugRatio = parseFloat(state.drugRatio);
+    const mmpShrinkPct = drugRatio > 0 ? ((1.0 - 1.0 / (1.0 + drugRatio)) * 100).toFixed(1) : "0.0";
+
+    const contextPayload = {
+      active_record: {
+        record_id: rec.id,
+        chip_id: rec.chip_id,
+        group: rec.group,
+        flow_uL_min: rec.flow_uL_min,
+        time_h: rec.time_h,
+        pressure_drop_Pa: rec.pressure_drop_Pa,
+        tracer_transfer_pct: rec.tracer_transfer_pct,
+        ev_particles_per_mL: rec.ev_particles_per_mL,
+        il6_pg_mL: rec.il6_pg_mL,
+        tnfa_pg_mL: rec.tnfa_pg_mL,
+        viability_pct: rec.viability_pct,
+        m1_index_arbitrary: rec.m1_index_arbitrary
+      },
+      group_model_coefficients: GROUP_MODEL_PARAMS,
+      module2_multiphysics: {
+        dynamic_strain_pct: strainPct + "%",
+        shear_threshold_triggered: parseFloat(state.femStrain) > 0.15,
+        drug_to_ic50_ratio: drugRatio,
+        mmp_activity_reduction_pct: mmpShrinkPct + "%",
+        simulation_day: state.pdDays
+      },
+      rag_literature_top_matches: retrieveTopRagPapers(rec.group, customQuestion || "發炎 EV 存活率 軟骨 藥物", 10).map((d) => ({
+        doc_id: d.doc_id,
+        category: d.category,
+        title: d.title,
+        model: d.model,
+        extract_targets: d.extract
+      })),
+      technical_specs_database: window.OA_SPECS_DB || {},
+      pmc_fetched_abstracts: window.OA_PMC_ABSTRACTS || []
+    };
+
+    const userPrompt =
+      customQuestion ||
+      `請針對當前選取的晶片記錄 (Record #${rec.id}, ${rec.group}, Q=${rec.flow_uL_min} μL/min, t=${rec.time_h}h) 產出「跨模組實驗室分析報告」：
+1. 模組一數據解讀（EV 濃度、IL-6/TNF-α 與存活率 V(t) 是否觸及 80% 毒性警戒）。
+2. 模組二多物理場關聯（當前 ${strainPct}% 應變與 [MMP]eff 折減 -${mmpShrinkPct}% 對第 ${state.pdDays} 天軟骨退化的影響）。
+3. 結合 RAG 文獻給出具體的雙靶點藥物優化建議（比較上游 GW4869/siRNA-Rab27a 與下游 2-DG/PX-478）。`;
+
+    outEl.textContent = `⏳ 正在執行 RAG 雙軌檢索與跨模組數據推論 (Record #${rec.id})...`;
+    if (statusTag) {
+      statusTag.textContent = "ENGINE: RUNNING...";
+      statusTag.style.color = "var(--led-info)";
+    }
+
+    try {
+      const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: model,
+          temperature: 0.2,
+          messages: [
+            {
+              role: "system",
+              content:
+                "你是 OA-on-Chip 智慧化藥物篩選平台的模組三 RAG 分析核心。請先判斷使用者的提問是否為認真且與本實驗平台（微流道晶片、發炎/EV/存活率數據、藥物篩選、3D 多物理場或軟骨退化）相關的問題；若發現提問屬於敷衍亂打、無意義字元或與生醫實驗完全無關，請直接簡短回覆「⚠️ 偵測到非實驗相關提問，請輸入與 OA-on-Chip 數據或藥物模擬相關的具體問題。」並停止推論。若為認真提問，請以資深生醫工程與微流道研究員的專業口吻回答，所有引用的實驗數值必須 100% 來自提供的 JSON 數據（active_record、technical_specs_database 與 pmc_fetched_abstracts），不可自行捏造任何數字。重要規定：回答最後必須附上「### 資料與文獻來源」區塊，明確列出本次推論引用的：(1) 晶片數據記錄編號 (Record #ID)、(2) 對應的文獻編號與標題 (如 [A04]、[B02]、[G05])、以及 (3) 具體引用的 PMC 論文編號 (如 PMC6440078)。"
+            },
+            {
+              role: "user",
+              content: `【當前系統多模組即時數據與文獻庫】\n${JSON.stringify(contextPayload, null, 2)}\n\n【使用者分析請求】\n${userPrompt}`
+            }
+          ]
+        })
+      });
+
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error?.message || `HTTP ${resp.status}`);
+      }
+
+      const reply = data.choices?.[0]?.message?.content || "無回傳內容";
+      outEl.textContent = reply;
+      if (statusTag) {
+        statusTag.textContent = "ENGINE: DONE";
+        statusTag.style.color = "var(--led-pass)";
+      }
+    } catch (err) {
+      outEl.textContent = `❌ 分析引擎執行失敗：${err.message}`;
+      if (statusTag) {
+        statusTag.textContent = "ENGINE: ERROR";
+        statusTag.style.color = "var(--led-crit)";
+      }
+    }
+  }
+
+  function initAiEvents() {
+    const btnOpen = document.getElementById("btnOpenAiModal");
+    const btnClose = document.getElementById("btnCloseAiModal");
+    const overlay = document.getElementById("aiModalOverlay");
+    const btnRun = document.getElementById("btnRunAiReport");
+    const btnSend = document.getElementById("btnSendAiQuestion");
+    const inpQ = document.getElementById("inpAiQuestion");
+    const statusTag = document.getElementById("aiApiStatusTag");
+
+    if (btnOpen && overlay) {
+      btnOpen.addEventListener("click", () => {
+        const rec = getActiveRecord();
+        const infoEl = document.getElementById("aiModalContextInfo");
+        if (infoEl) {
+          infoEl.textContent = `當前鎖定：${rec.chip_id} (Record #${rec.id}, Q=${rec.flow_uL_min}, t=${rec.time_h}h)`;
+        }
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      });
+    }
+    if (btnClose && overlay) {
+      btnClose.addEventListener("click", () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      });
+    }
+    if (overlay) {
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) {
+          overlay.classList.remove("open");
+          overlay.setAttribute("aria-hidden", "true");
+        }
+      });
+    }
+
+    if (statusTag && !window.OA_LOCAL_API_KEY) {
+      statusTag.textContent = "ENGINE: OFFLINE";
+      statusTag.style.color = "var(--led-warn)";
+    }
+
+    if (btnRun) {
+      btnRun.addEventListener("click", () => runOpenAiRagAnalysis(null));
+    }
+    if (btnSend && inpQ) {
+      btnSend.addEventListener("click", () => {
+        const q = inpQ.value.trim();
+        if (q) runOpenAiRagAnalysis(q);
+      });
+      inpQ.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const q = inpQ.value.trim();
+          if (q) runOpenAiRagAnalysis(q);
+        }
+      });
+    }
+    document.querySelectorAll(".ai-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-q");
+        if (inpQ) inpQ.value = q;
+        runOpenAiRagAnalysis(q);
+      });
+    });
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     checkMobileDeviceLock();
     window.addEventListener("resize", checkMobileDeviceLock);
     initEvents();
+    initAiEvents();
     syncControlsFromState();
     updateAll();
   });

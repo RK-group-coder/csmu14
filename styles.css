@@ -880,3 +880,31 @@ body.mobile-blocked .mobile-lock-overlay {
   }
 }
 
+/* ==========================================================================
+   AI ANALYSIS MODAL WINDOW
+   ========================================================================== */
+.ai-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background-color: rgba(10, 12, 16, 0.78);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ai-modal-overlay.open {
+  display: flex;
+}
+
+.ai-modal-window {
+  width: 100%;
+  max-width: 820px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+}
+

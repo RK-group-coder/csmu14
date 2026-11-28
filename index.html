@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OA-on-Chip 智慧化藥物篩選實驗室分析工作站 (Model OA-3240)</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
 
@@ -32,6 +32,9 @@
     </div>
 
     <div class="inst-controls-right">
+      <button class="btn-inst" id="btnOpenAiModal" style="background-color: var(--accent-inst); color: #ffffff; border-color: var(--accent-inst); font-weight: 700;">
+        <span>AI 智慧分析視窗</span>
+      </button>
       <button class="btn-inst" id="btnThemeToggle" title="切換實驗室深色/淺色儀器面板">
         <span>◑ 面板配色</span>
       </button>
@@ -117,7 +120,7 @@
           <span class="mod-code">MOD-2</span> 模組二：3D 多物理場 FEM 模擬與虛擬藥效 (In Silico)
         </button>
         <button class="mod-tab" data-modtab="mod3">
-          <span class="mod-code">MOD-3</span> 模組三：RAG 雙軌混合檢索與防幻覺決策系統
+          <span class="mod-code">MOD-3</span> 模組三：RAG 雙軌混合檢索與可溯源決策系統
         </button>
       </div>
       <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);">
@@ -415,7 +418,7 @@
         <!-- Core 1 & 2: Dual-Track DB & Hybrid Retrieval (SQL + Vector + Guardrails) -->
         <section class="inst-panel">
           <div class="panel-header">
-            <div class="panel-title">模組三｜RAG 雙軌混合檢索與防幻覺校驗核心</div>
+            <div class="panel-title">模組三｜RAG 雙軌混合檢索與數值邊界校驗核心</div>
             <span class="panel-tag">DUAL-TRACK DB</span>
           </div>
           <div class="panel-body">
@@ -474,6 +477,53 @@
 
     </div>
   </main>
+
+  <!-- ==================== AI ANALYSIS MODAL DIALOG ==================== -->
+  <div class="ai-modal-overlay" id="aiModalOverlay" aria-hidden="true">
+    <div class="ai-modal-window">
+      <div class="panel-header" style="padding: 10px 14px;">
+        <div class="panel-title" style="font-size: 13px;">RAG 智慧臨床前數據解讀引擎｜跨模組分析工作視窗</div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="panel-tag" id="aiApiStatusTag" style="color: var(--led-pass);">ENGINE: READY</span>
+          <button class="btn-inst" id="btnCloseAiModal" style="padding: 3px 10px;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="panel-body" style="display: flex; flex-direction: column; gap: 10px; padding: 14px;">
+        <!-- Usage Guide Banner -->
+        <div style="background-color: var(--bg-subpanel); border: 1px solid var(--border-hard); border-left: 3px solid var(--accent-inst); padding: 9px 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.55;">
+          <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">系統模組意義與完整操作流程（分析前請先於主畫面確認參數）</div>
+          <div><strong>• 步驟 1｜模組一（微流道動態共培養實測）：</strong>模擬滑膜-免疫-軟骨晶片環境。請於頂部調整「<strong>實驗組別</strong>（對照/病理/4種藥物）」、「<strong>灌流流量 Q</strong>（2/5/10）」、「<strong>採樣時間 t</strong>（0~72h）」與「<strong>重複批次</strong>（Rep 1~3 / Mean±SD）」，亦可直接點擊主畫面數據表任一列。</div>
+          <div><strong>• 步驟 2｜模組二（3D 多物理場與虛擬藥效）：</strong>將模組一發炎數據映射至軟骨網格，預測磨損與藥效。請於中欄調整「<strong>動態壓縮應變</strong>（5%/10%/18%）」、「<strong>給藥濃度比 [Drug]/IC50</strong>（0~4.5x）」與「<strong>模擬病程天數</strong>（Day 1~30）」。</div>
+          <div><strong>• 步驟 3｜模組三（RAG 雙軌智慧分析）：</strong>確認上述參數後，點擊「<strong>▶ 生成跨模組深度報告</strong>」、下方「<strong>快速提問範例</strong>」，或輸入具體實驗問題即可獲得可溯源建議。</div>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+          <span style="font-size: 12px; color: var(--text-secondary); font-family: var(--font-mono);" id="aiModalContextInfo">
+            即時結合模組一實測、模組二 FEM/PD 與文獻庫
+          </span>
+          <button class="btn-inst" id="btnRunAiReport" style="background-color: var(--accent-inst); color: #fff; border-color: var(--accent-inst); padding: 7px 14px;">
+            ▶ 生成跨模組深度報告
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-secondary); font-family: var(--font-mono);">快速提問範例（點擊直接分析）：</span>
+          <button class="seg-btn ai-preset-btn" data-q="比較目前 4 種藥物 (GW4869, siRNA-Rab27a, 2-DG, PX-478) 的抗發炎效果與細胞毒性權衡，推薦最佳雙靶點聯用策略。">雙靶點藥效權衡</button>
+          <button class="seg-btn ai-preset-btn" data-q="根據目前模組一的發炎數據與模組二的應變/MMP折減設定，預測未來 14~30 天軟骨退化風險並提出實驗優化建議。">14~30天退化預測</button>
+          <button class="seg-btn ai-preset-btn" data-q="針對目前這組數據，下一輪晶片實驗應該優先加密哪些採樣時間點或調整哪個灌流流量？">下一輪實驗設計</button>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="inpAiQuestion" class="ctrl-input" placeholder="輸入實驗問題 (自動帶入當前 324 筆數據與 FEM 參數)..." style="flex: 1; font-family: var(--font-ui); padding: 7px 10px;" />
+          <button class="btn-inst" id="btnSendAiQuestion" style="padding: 7px 14px;">發送分析</button>
+        </div>
+
+        <div class="code-console" id="aiLiveOutput" style="min-height: 260px; max-height: 440px; overflow-y: auto; border-left: 3px solid var(--led-pass); font-family: var(--font-ui); font-size: 13px; line-height: 1.6;">
+          點擊「▶ 生成跨模組深度報告」或輸入問題，系統將嚴格依據當前晶片數據與 4 篇 RAG 文獻進行可溯源分析。
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==========================================================================
        UNDER-THE-HOOD BACKEND VIEW: FORMULA SUBSTITUTION & STEP-BY-STEP PIPELINE
@@ -553,8 +603,10 @@
 
   </section>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=13"></script>
+  <script src="rag_corpus.js?v=13"></script>
+  <script src="config.local.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
 
