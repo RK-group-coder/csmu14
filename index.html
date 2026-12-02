@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OA-on-Chip 智慧化藥物篩選實驗室分析工作站 (Model OA-3240)</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
 
@@ -270,7 +270,7 @@
       <div style="display: flex; flex-direction: column; gap: 10px;" id="colCenter">
 
         <!-- Module 1 Multi-Group Time-Course Curve Plotter -->
-        <section class="inst-panel">
+        <section class="inst-panel" id="panelMod1Plot">
           <div class="panel-header">
             <div class="panel-title">模組一｜動態共培養時間序列曲線與理論模型擬合 (0h ~ 72h)</div>
             <span class="panel-tag">R(t) = 1 - exp(-t/18)</span>
@@ -374,7 +374,7 @@
         </section>
 
         <!-- Raw 324 Synthetic Dataset Browser -->
-        <section class="inst-panel">
+        <section class="inst-panel" id="panelMod1Csv">
           <div class="panel-header">
             <div class="panel-title">模組一虛擬晶片模擬數據庫檢視器 (共 324 筆 CSV 原始記錄)</div>
             <div style="display: flex; gap: 6px; align-items: center;">
@@ -603,10 +603,10 @@
 
   </section>
 
-  <script src="data.js?v=14"></script>
-  <script src="rag_corpus.js?v=14"></script>
-  <script src="config.local.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="data.js?v=15"></script>
+  <script src="rag_corpus.js?v=15"></script>
+  <script src="config.local.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
 

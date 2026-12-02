@@ -1190,27 +1190,49 @@
         const col1 = document.getElementById("colMod1");
         const col2 = document.getElementById("colCenter");
         const col3 = document.getElementById("colMod3");
+        const pMod1Plot = document.getElementById("panelMod1Plot");
+        const pMod2 = document.getElementById("panelMod2");
+        const pMod1Csv = document.getElementById("panelMod1Csv");
+
+        // Clear all white focus glows first
+        document.querySelectorAll(".inst-panel.module-focus-glow").forEach((el) => {
+          el.classList.remove("module-focus-glow");
+        });
 
         if (mode === "all") {
           grid.style.gridTemplateColumns = "330px 1fr 370px";
           col1.style.display = "flex";
           col2.style.display = "flex";
           col3.style.display = "flex";
+          if (pMod1Plot) pMod1Plot.style.order = "1";
+          if (pMod2) pMod2.style.order = "2";
+          if (pMod1Csv) pMod1Csv.style.order = "3";
         } else if (mode === "mod1") {
           grid.style.gridTemplateColumns = "380px 1fr";
           col1.style.display = "flex";
           col2.style.display = "flex";
           col3.style.display = "none";
+          if (pMod1Plot) pMod1Plot.style.order = "1";
+          if (pMod1Csv) pMod1Csv.style.order = "2";
+          if (pMod2) pMod2.style.order = "3";
+          col1.querySelectorAll(".inst-panel").forEach((el) => el.classList.add("module-focus-glow"));
+          if (pMod1Plot) pMod1Plot.classList.add("module-focus-glow");
+          if (pMod1Csv) pMod1Csv.classList.add("module-focus-glow");
         } else if (mode === "mod2") {
           grid.style.gridTemplateColumns = "1fr 360px";
           col1.style.display = "none";
           col2.style.display = "flex";
           col3.style.display = "flex";
+          if (pMod2) pMod2.style.order = "1";
+          if (pMod1Plot) pMod1Plot.style.order = "2";
+          if (pMod1Csv) pMod1Csv.style.order = "3";
+          if (pMod2) pMod2.classList.add("module-focus-glow");
         } else if (mode === "mod3") {
           grid.style.gridTemplateColumns = "340px 1fr";
           col1.style.display = "flex";
           col2.style.display = "none";
           col3.style.display = "flex";
+          col3.querySelectorAll(".inst-panel").forEach((el) => el.classList.add("module-focus-glow"));
         }
         updateAll();
       });
